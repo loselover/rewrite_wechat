@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>公众号改写工作台</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="titlebar">
+        <div class="titlebar-brand">
+          <span class="app-mark">改</span>
+          <span class="app-name">公众号改写工作台</span>
+        </div>
+        <div class="titlebar-actions">
+          <button id="openConfigBtn" class="icon-button" type="button" title="模型配置">
+            <span class="icon-gear">⚙</span>
+            <span>配置</span>
+          </button>
+          <button id="openHelpBtn" class="icon-button" type="button" title="帮助">
+            <span>帮助</span>
+          </button>
+        </div>
+        <div class="titlebar-window">
+          <button id="minimizeBtn" class="window-btn" title="最小化">—</button>
+          <button id="maximizeBtn" class="window-btn" title="最大化">□</button>
+          <button id="closeBtn" class="window-btn close" title="关闭">×</button>
+        </div>
+      </header>
+
+      <nav class="stepper" id="stepperNav" aria-label="流程进度">
+        <button class="step active" data-panel="source"><i>1</i><b>导入</b></button>
+        <span class="step-line"></span>
+        <button class="step" data-panel="style"><i>2</i><b>风格</b></button>
+        <span class="step-line"></span>
+        <button class="step" data-panel="title"><i>3</i><b>标题</b></button>
+        <span class="step-line"></span>
+        <button class="step" data-panel="rewrite"><i>4</i><b>重写</b></button>
+        <span class="step-line"></span>
+        <button class="step" data-panel="polish"><i>5</i><b>润色</b></button>
+        <span class="step-line"></span>
+        <button class="step" data-panel="cover"><i>6</i><b>封面</b></button>
+        <span class="step-line"></span>
+        <button class="step" data-panel="save"><i>7</i><b>保存</b></button>
+        <span class="step-line"></span>
+        <button class="step" data-panel="format"><i>8</i><b>排版</b></button>
+      </nav>
+
+      <section class="stage-header">
+        <div class="stage-title">
+          <span class="eyebrow" id="stepLabel">第 1 步</span>
+          <h2 id="workspaceTitle">导入原文素材</h2>
+          <p id="stageHint">粘贴公众号链接、网页链接，或直接粘贴正文。完成后进入下一步。</p>
+        </div>
+        <div class="stage-chips">
+          <button class="chip" id="chipAudience" type="button" data-target="audienceInput">
+            <span>读者</span><b id="chipAudienceVal">公众号普通读者</b>
+          </button>
+          <button class="chip" id="chipWordCount" type="button" data-target="wordCountInput">
+            <span>字数</span><b id="chipWordCountVal">1000-1200</b>
+          </button>
+          <button class="chip" id="chipStyle" type="button" data-target="styleSelect">
+            <span>风格</span><b id="chipStyleVal">干货科普型</b>
+          </button>
+          <button class="chip" id="chipPolish" type="button" data-target="polishSelect">
+            <span>润色</span><b id="chipPolishVal">默认综合润色</b>
+          </button>
+          <div class="chip word-meter" id="chipMeter" hidden>
+            <span>实际字数</span><b id="chipMeterVal">—</b>
+          </div>
+        </div>
+      </section>
+
+      <section class="stage-body">
+
+        <section class="panel active" id="panel-source">
+          <div class="pane pane-left">
+            <h3 class="pane-title">原文素材</h3>
+            <label class="form-row">
+              <span>文章链接</span>
+              <div class="inline-form">
+                <input id="urlInput" type="url" placeholder="粘贴单篇公众号文章链接或网页链接" />
+                <button id="fetchBtn" class="primary-button compact" type="button">抓取</button>
+              </div>
+            </label>
+            <div class="manual-card">
+              <div class="manual-head">
+                <strong>正文或要点</strong>
+                <button id="pasteBtn" class="ghost-button" type="button">粘贴剪贴板</button>
+              </div>
+              <textarea id="sourceInput" class="editor source-editor" placeholder="可直接粘贴正文文本，或写要点让 AI 自由发挥"></textarea>
+            </div>
+          </div>
+          <div class="pane pane-right">
+            <h3 class="pane-title">下一步提示</h3>
+            <div class="tip-card">
+              <strong>第 1 步要做的事</strong>
+              <ol>
+                <li>粘贴公众号链接，点击「抓取」。</li>
+                <li>抓取失败可直接粘贴正文文本。</li>
+                <li>完成后点击「分析素材并进入风格」。</li>
+              </ol>
+              <p class="tip-note">公众号专辑/主页链接不能抓取，要打开具体文章后复制右上角菜单的文章链接。</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-style">
+          <div class="pane pane-left">
+            <h3 class="pane-title">写作设定</h3>
+            <div class="settings-grid">
+              <label class="form-row">
+                <span>目标读者</span>
+                <input id="audienceInput" type="text" value="公众号普通读者" />
+              </label>
+              <label class="form-row">
+                <span>期望字数</span>
+                <input id="wordCountInput" type="text" value="1000-1200" placeholder="如 1000-1200 或 1500" />
+              </label>
+              <label class="form-row">
+                <span>文章风格</span>
+                <select id="styleSelect"></select>
+              </label>
+              <label class="form-row">
+                <span>润色方向</span>
+                <select id="polishSelect"></select>
+              </label>
+            </div>
+            <div class="tip-card">
+              <strong>字数控制说明</strong>
+              <p>程序会把字数硬性写进提示词，AI 输出后会自检并标注实际字数；不达标范围（容差 ±10%）时状态条会变橙提示重写。</p>
+            </div>
+          </div>
+          <div class="pane pane-right">
+            <h3 class="pane-title">AI 风格建议
+              <span class="pane-aside"><button id="openFullLogBtn" class="ghost-button compact" type="button">展开过程记录</button></span>
+            </h3>
+            <div class="notes-card">
+              <textarea id="notesOutputView" class="notes-text" readonly placeholder="分析、推荐和标题原文会显示在这里；可在底部状态栏「展开记录」中编辑"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-title">
+          <div class="pane pane-left">
+            <h3 class="pane-title">候选标题</h3>
+            <div class="title-candidates empty" id="titleCandidates">点击「生成标题候选」后，候选标题会在这里显示为单选项。</div>
+          </div>
+          <div class="pane pane-right">
+            <h3 class="pane-title">最终标题</h3>
+            <label class="form-row title-field">
+              <span>定稿标题</span>
+              <input id="titleInput" type="text" placeholder="点击候选项自动填入，也可以手动输入" />
+            </label>
+            <div class="tip-card">
+              <strong>提示</strong>
+              <p>标题 15-30 个中文字，制造好奇心或价值感，但不要标题党。选好后点底部「重写正文」。</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-rewrite">
+          <div class="pane pane-left">
+            <h3 class="pane-title">第一版正文
+              <span class="pane-aside" id="rewriteCount">字数 0</span>
+            </h3>
+            <textarea id="draftOutput" class="editor draft-editor" placeholder="点击底部「重写正文」后，AI 产出会显示在这里。可直接编辑。"></textarea>
+          </div>
+          <div class="pane pane-right">
+            <h3 class="pane-title">插图工具</h3>
+            <label class="side-field light">
+              <span>本地图片路径</span>
+              <input id="inlineImagePathInput" type="text" placeholder="可粘贴图片完整路径" />
+            </label>
+            <label class="side-field light">
+              <span>图片说明</span>
+              <input id="inlineImageAltInput" type="text" placeholder="用于 Markdown 图片说明" />
+            </label>
+            <div class="image-actions">
+              <button id="selectInlineImageBtn" class="ghost-button" type="button">选择图片</button>
+              <button id="insertPathImageBtn" class="ghost-button" type="button">插入路径</button>
+            </div>
+            <label class="side-field light">
+              <span>AI 图片提示词</span>
+              <textarea id="inlineImagePromptInput" placeholder="描述要生成的插图画面"></textarea>
+            </label>
+            <button id="generateInlineImageBtn" class="primary-button" type="button">生成并插入图片</button>
+            <div class="asset-list" id="inlineAssetList">还没有插入图片</div>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-polish">
+          <div class="pane pane-left">
+            <h3 class="pane-title">局部润色</h3>
+            <label class="form-row sentence-polish">
+              <span>要润色的句段（可留空＝润色全文）</span>
+              <textarea id="sentencePolishInput" placeholder="可粘贴一句或一小段；不填写则润色全文"></textarea>
+            </label>
+            <div class="tip-card">
+              <strong>润色思路</strong>
+              <p>润色方向已在第 2 步设置。可以先在右侧编辑器里改动，再点底部「执行润色」让 AI 收尾。</p>
+            </div>
+          </div>
+          <div class="pane pane-right">
+            <h3 class="pane-title">定稿编辑器
+              <span class="pane-aside" id="polishCount">字数 0</span>
+            </h3>
+            <textarea id="polishPreview" class="editor polish-preview" placeholder="第一版正文会同步到这里，润色后也可以继续手动编辑"></textarea>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-cover">
+          <div class="pane pane-left">
+            <h3 class="pane-title">封面设置</h3>
+            <label class="form-row">
+              <span>本地封面路径</span>
+              <input id="coverImagePathInput" type="text" placeholder="可粘贴封面图片完整路径" />
+            </label>
+            <div class="image-actions">
+              <button id="selectCoverImageBtn" class="ghost-button" type="button">选择封面</button>
+              <button id="useCoverPathBtn" class="ghost-button" type="button">使用路径封面</button>
+            </div>
+            <label class="form-row">
+              <span>AI 封面提示词</span>
+              <textarea id="coverPromptInput" placeholder="描述封面画面，例如：清爽写实的水果货架，明亮自然光"></textarea>
+            </label>
+            <button id="generateCoverBtn" class="primary-button" type="button">生成封面</button>
+          </div>
+          <div class="pane pane-right">
+            <h3 class="pane-title">当前封面</h3>
+            <div class="cover-preview" id="coverPreview">还没有设置封面</div>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-save">
+          <div class="pane pane-left">
+            <h3 class="pane-title">保存位置</h3>
+            <label class="form-row">
+              <span>文章保存位置</span>
+              <input id="saveDirInput" type="text" readonly />
+            </label>
+            <div class="image-actions">
+              <button id="chooseSaveDirBtn" class="ghost-button" type="button">选择位置</button>
+              <button id="openSaveDirBtn" class="ghost-button" type="button">打开位置</button>
+            </div>
+            <div class="tip-card">
+              <strong>归档方式</strong>
+              <p>每篇文章单独建文件夹，Markdown 正文与 images 图片一起归档。</p>
+            </div>
+          </div>
+          <div class="pane pane-right">
+            <h3 class="pane-title">保存前检查</h3>
+            <ul class="check-list" id="checkList"></ul>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-format">
+          <div class="pane pane-left">
+            <h3 class="pane-title">排版主题</h3>
+            <div class="format-theme-list" id="formatThemeList"></div>
+            <h3 class="pane-title">版式样式</h3>
+            <div class="format-layout-list" id="formatLayoutList"></div>
+            <div class="format-note">
+              <strong>说明</strong>
+              <p>会自动去掉「正文后另附、风格、字数」等非正文内容；复制后直接粘贴到公众号编辑器。</p>
+            </div>
+          </div>
+          <div class="pane pane-right">
+            <div class="format-preview-head">
+              <h3 class="pane-title">排版预览</h3>
+              <button id="refreshFormatBtn" class="ghost-button" type="button">刷新预览</button>
+            </div>
+            <div id="formatPreview" class="format-preview" aria-label="排版预览"></div>
+          </div>
+        </section>
+
+      </section>
+
+      <footer class="action-bar">
+        <button id="prevStepBtn" class="ghost-button" type="button">← 上一步</button>
+        <div class="action-bar-main" id="actionBarMain"></div>
+        <button id="nextStepBtn" class="primary-button" type="button">下一步 →</button>
+      </footer>
+
+      <footer class="statusbar">
+        <span class="mini-loader" id="loader"></span>
+        <span id="statusText">准备就绪</span>
+        <span class="statusbar-spacer"></span>
+        <button id="clearBtn" class="ghost-button compact" type="button">重新开始</button>
+      </footer>
+
+      <aside class="side-rail" aria-label="右侧工具栏">
+        <button id="railLogBtn" class="rail-button" type="button" aria-pressed="false">
+          <span class="rail-dot">≡</span>
+          <span class="rail-text">记录</span>
+        </button>
+      </aside>
+
+      <div class="config-overlay" id="configDrawer" aria-hidden="true">
+        <section class="config-dialog" role="dialog" aria-modal="true" aria-labelledby="configTitle">
+          <div class="drawer-head">
+            <strong id="configTitle">模型配置</strong>
+            <button class="drawer-close" id="closeConfigBtn" type="button">×</button>
+          </div>
+          <div class="drawer-body">
+            <section class="relay-recommend">
+              <div class="relay-text">
+                <strong>推荐中转站</strong>
+                <p class="relay-url">https://huganya.top/v1</p>
+                <p class="relay-note">注册赠送 5 刀额度</p>
+              </div>
+              <div class="relay-actions">
+                <button id="useRelayBtn" class="ghost-button compact" type="button">填入接口</button>
+                <button id="openRelayBtn" class="ghost-button compact" type="button">打开</button>
+              </div>
+            </section>
+            <label class="side-field">
+              <span>接口</span>
+              <input id="baseUrlInput" type="text" placeholder="推荐 https://huganya.top/v1" />
+            </label>
+            <label class="side-field">
+              <span>模型</span>
+              <select id="modelInput"></select>
+            </label>
+            <label class="side-field">
+              <span>密钥</span>
+              <input id="apiKeyInput" type="password" />
+            </label>
+            <label class="side-field compact">
+              <span>温度</span>
+              <input id="temperatureInput" type="number" min="0" max="2" step="0.1" value="0.65" />
+            </label>
+            <label class="side-field">
+              <span>图片模型</span>
+              <select id="imageModelInput"></select>
+            </label>
+            <div class="drawer-actions">
+              <button id="saveConfigBtn" class="primary-button" type="button">保存配置</button>
+              <button id="fetchModelsBtn" class="ghost-button" type="button">获取模型</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="log-drawer collapsed" id="logDrawer">
+        <div class="drawer-head">
+          <strong>过程记录</strong>
+          <p>分析、推荐与标题原文</p>
+          <button class="drawer-close" id="closeLogBtn" type="button">×</button>
+        </div>
+        <textarea id="notesOutput" class="notes-text" placeholder="过程记录与 AI 原始回复（可手动编辑）"></textarea>
+      </aside>
+
+      <div class="busy-overlay" id="busyOverlay" aria-hidden="true">
+        <div class="busy-dialog" role="status" aria-live="polite">
+          <div class="busy-spinner"></div>
+          <div>
+            <div class="busy-title" id="busyTitle">正在处理</div>
+            <div class="busy-subtitle" id="busySubtitle">请稍等，当前任务完成前无法编辑其他内容。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="about-overlay" id="aboutOverlay" aria-hidden="true">
+        <section class="about-dialog" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+          <div class="about-head">
+            <div class="about-mark">改</div>
+            <div>
+              <h2 id="aboutTitle">关于公众号改写工作台</h2>
+              <p>本地桌面工具</p>
+            </div>
+            <button id="aboutCloseBtn" class="about-close" title="关闭">×</button>
+          </div>
+          <div class="about-body">
+            <p>遇到问题、反馈建议，或获取后续版本，可以加入 QQ 群。</p>
+            <div class="update-result" id="updateResult">点击「检查更新」查看当前版本状态。</div>
+            <dl>
+              <div>
+                <dt>当前版本</dt>
+                <dd id="aboutVersion">1.0.17</dd>
+              </div>
+              <div>
+                <dt>QQ 群</dt>
+                <dd><span id="qqGroupText">1107474951</span></dd>
+              </div>
+            </dl>
+          </div>
+          <div class="about-actions">
+            <button id="aboutOkBtn" class="ghost-button">关闭</button>
+            <button id="checkUpdateBtn" class="ghost-button">检查更新</button>
+            <button id="joinQqBtn" class="primary-button">加入 QQ 群</button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div class="toast" id="toast"></div>
+    <script src="./renderer.js"></script>
+  </body>
+</html>

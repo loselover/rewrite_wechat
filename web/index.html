@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>公众号改写工作台 · 本地桌面工具</title>
+  <meta name="description" content="把公众号链接、网页或正文一键改写为符合公众号排版规范的稿件。本地运行、数据不上云、字数硬约束、14 种文风、12 套排版主题。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d6f53'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Microsoft YaHei,sans-serif' font-size='34' font-weight='800' fill='white'%3E改%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f5f2eb;
+      --surface: #ffffff;
+      --surface-alt: #faf7f1;
+      --line: #e3ddcf;
+      --line-soft: #ede7d8;
+      --text: #2a2620;
+      --text-soft: #5a544a;
+      --text-muted: #897f6f;
+      --accent: #1d6f53;
+      --accent-soft: #e6f1ec;
+      --accent-strong: #155640;
+      --warn: #c87b1f;
+      --shadow-sm: 0 1px 2px rgba(46, 38, 25, 0.06);
+      --shadow-md: 0 6px 18px rgba(46, 38, 25, 0.08);
+      --shadow-lg: 0 18px 48px rgba(46, 38, 25, 0.14);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-strong); }
+    h1, h2, h3 { margin: 0; color: var(--text); font-weight: 700; }
+    p { margin: 0; }
+    code {
+      padding: 2px 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--line-soft);
+      border-radius: 4px;
+      font-family: "SF Mono", Consolas, "Microsoft YaHei Mono", monospace;
+      font-size: 0.9em;
+      color: var(--accent-strong);
+    }
+
+    /* Header */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(12px);
+      background: rgba(245, 242, 235, 0.85);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 9px;
+      font-weight: 800;
+      font-size: 16px;
+    }
+    .nav-links {
+      margin-left: auto;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .nav-link {
+      padding: 7px 12px;
+      color: var(--text-soft);
+      font-size: 14px;
+      border-radius: 6px;
+      transition: background 0.16s, color 0.16s;
+    }
+    .nav-link:hover {
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+    .nav-cta {
+      padding: 8px 16px;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 14px;
+      transition: background 0.16s;
+    }
+    .nav-cta:hover { background: var(--accent-strong); color: #fff; }
+
+    /* Hero */
+    .hero {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 80px 28px 60px;
+      text-align: center;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      margin-bottom: 20px;
+    }
+    .hero-badge span.dot {
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+    }
+    .hero h1 {
+      font-size: 46px;
+      line-height: 1.18;
+      letter-spacing: -0.5px;
+      margin-bottom: 18px;
+    }
+    .hero h1 em {
+      font-style: normal;
+      color: var(--accent);
+    }
+    .hero-lead {
+      max-width: 640px;
+      margin: 0 auto 32px;
+      font-size: 17px;
+      color: var(--text-soft);
+      line-height: 1.75;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .download-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 26px;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      transition: background 0.18s, transform 0.18s, box-shadow 0.18s;
+      box-shadow: var(--shadow-md);
+    }
+    .download-btn:hover {
+      background: var(--accent-strong);
+      color: #fff;
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-lg);
+    }
+    .download-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+    .download-meta {
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    .ghost-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 22px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 15px;
+      transition: border-color 0.18s, background 0.18s;
+    }
+    .ghost-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+
+    .hero-screenshot {
+      max-width: 880px;
+      margin: 50px auto 0;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 30px 80px -20px rgba(46, 38, 25, 0.25), 0 0 0 1px var(--line);
+      background: var(--surface);
+    }
+    .mock-app {
+      aspect-ratio: 16 / 10;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+    .mock-titlebar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+    .mock-dots { display: flex; gap: 6px; }
+    .mock-dots span { width: 11px; height: 11px; border-radius: 50%; background: var(--line); }
+    .mock-stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .mock-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .mock-step.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .mock-step i {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--line-soft);
+      color: var(--text-soft);
+      border-radius: 50%;
+      font-style: normal;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .mock-step.active i { background: #fff; color: var(--accent); }
+    .mock-line { width: 14px; height: 1px; background: var(--line); }
+    .mock-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      padding: 18px;
+    }
+    .mock-pane {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mock-pane h4 {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .mock-text-line {
+      height: 8px;
+      background: var(--line-soft);
+      border-radius: 3px;
+    }
+    .mock-text-line.w70 { width: 70%; }
+    .mock-text-line.w50 { width: 50%; }
+    .mock-text-line.w90 { width: 90%; }
+    .mock-title-card {
+      padding: 10px 12px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--accent-strong);
+      font-weight: 600;
+    }
+
+    /* Sections */
+    section { padding: 70px 28px; }
+    .section-inner { max-width: 1080px; margin: 0 auto; }
+    .section-eyebrow {
+      display: inline-block;
+      padding: 2px 10px;
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      margin-bottom: 14px;
+    }
+    .section-title {
+      font-size: 32px;
+      line-height: 1.25;
+      margin-bottom: 14px;
+      letter-spacing: -0.3px;
+    }
+    .section-lead {
+      font-size: 16px;
+      color: var(--text-soft);
+      max-width: 640px;
+      margin-bottom: 50px;
+    }
+
+    /* Features */
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .feature-card {
+      padding: 24px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .feature-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    .feature-icon {
+      width: 42px;
+      height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 10px;
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+    .feature-card h3 {
+      font-size: 17px;
+      margin-bottom: 6px;
+    }
+    .feature-card p {
+      color: var(--text-soft);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    /* Steps */
+    .steps-section {
+      background: var(--surface);
+    }
+    .step-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    .step-card {
+      display: flex;
+      gap: 18px;
+      padding: 22px;
+      background: var(--surface-alt);
+      border: 1px solid var(--line-soft);
+      border-radius: 12px;
+    }
+    .step-num {
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 50%;
+      font-weight: 800;
+    }
+    .step-card h3 {
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+    .step-card p {
+      color: var(--text-soft);
+      font-size: 14px;
+    }
+
+    /* Tutorial */
+    .tutorial-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      counter-reset: tut;
+    }
+    .tutorial-item {
+      padding: 22px 24px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      position: relative;
+      counter-increment: tut;
+    }
+    .tutorial-item::before {
+      content: counter(tut, decimal-leading-zero);
+      position: absolute;
+      top: 22px;
+      right: 24px;
+      color: var(--line);
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+    .tutorial-item h3 {
+      font-size: 17px;
+      margin-bottom: 8px;
+    }
+    .tutorial-item p {
+      color: var(--text-soft);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    .tutorial-item ul {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      color: var(--text-soft);
+      font-size: 14px;
+    }
+    .tutorial-item ul li { margin-bottom: 3px; }
+
+    /* Changelog */
+    .changelog-section { background: var(--surface); }
+    .changelog-card {
+      padding: 26px;
+      background: var(--surface-alt);
+      border: 1px solid var(--line-soft);
+      border-radius: 12px;
+    }
+    .changelog-head {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .changelog-head .version {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent-strong);
+    }
+    .changelog-head .date {
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    .changelog-card ul {
+      margin: 0;
+      padding-left: 22px;
+      color: var(--text-soft);
+      font-size: 14px;
+    }
+    .changelog-card li { margin-bottom: 6px; }
+
+    /* CTA */
+    .cta-section {
+      padding: 80px 28px;
+      text-align: center;
+    }
+    .cta-card {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 50px 40px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+      border-radius: 18px;
+      color: #fff;
+      box-shadow: var(--shadow-lg);
+    }
+    .cta-card h2 {
+      font-size: 28px;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+    .cta-card p {
+      color: rgba(255, 255, 255, 0.85);
+      margin-bottom: 28px;
+    }
+    .cta-card .download-btn {
+      background: #fff;
+      color: var(--accent-strong);
+    }
+    .cta-card .download-btn:hover {
+      background: var(--bg);
+      color: var(--accent-strong);
+    }
+
+    /* Footer */
+    footer {
+      padding: 40px 28px;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    footer p { margin-bottom: 6px; }
+    footer .qq { color: var(--accent); font-weight: 600; }
+
+    /* Responsive */
+    @media (max-width: 760px) {
+      .hero { padding: 56px 20px 40px; }
+      .hero h1 { font-size: 32px; }
+      .hero-lead { font-size: 15px; }
+      .feature-grid { grid-template-columns: 1fr; }
+      .step-grid { grid-template-columns: 1fr; }
+      section { padding: 50px 20px; }
+      .section-title { font-size: 24px; }
+      .nav-links { gap: 4px; }
+      .nav-link { padding: 6px 8px; font-size: 13px; }
+      .mock-body { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="brand">
+        <span class="brand-mark">改</span>
+        <span>公众号改写工作台</span>
+      </div>
+      <div class="nav-links">
+        <a class="nav-link" href="#features">功能</a>
+        <a class="nav-link" href="#workflow">流程</a>
+        <a class="nav-link" href="#tutorial">使用指南</a>
+        <a class="nav-link" href="#changelog">更新</a>
+        <a class="nav-cta" href="/wechat-rewriter/WeChatRewriter-Setup-1.0.18.exe">下载</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <span class="hero-badge"><span class="dot"></span>v1.0.18 · 2026-05-28</span>
+    <h1>把任何文章<em>一键改写</em>为<br />合规的公众号稿件</h1>
+    <p class="hero-lead">本地桌面工具。粘贴公众号链接、网页或正文，AI 按 14 种文风改写、严格控制字数、自动排版定稿。数据全部在本机，不上云。</p>
+    <div class="hero-actions">
+      <a class="download-btn" href="/wechat-rewriter/WeChatRewriter-Setup-1.0.18.exe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        下载 Windows 版（96 MB）
+      </a>
+      <a class="ghost-btn" href="#tutorial">查看使用指南</a>
+    </div>
+    <p class="download-meta">支持 Windows 10 / 11 · 安装即用 · 免费</p>
+
+    <div class="hero-screenshot" aria-hidden="true">
+      <div class="mock-app">
+        <div class="mock-titlebar">
+          <div class="mock-dots"><span></span><span></span><span></span></div>
+          <span>公众号改写工作台</span>
+        </div>
+        <div class="mock-stepper">
+          <span class="mock-step"><i>1</i>导入</span>
+          <span class="mock-line"></span>
+          <span class="mock-step"><i>2</i>风格</span>
+          <span class="mock-line"></span>
+          <span class="mock-step"><i>3</i>标题</span>
+          <span class="mock-line"></span>
+          <span class="mock-step active"><i>4</i>重写</span>
+          <span class="mock-line"></span>
+          <span class="mock-step"><i>5</i>润色</span>
+          <span class="mock-line"></span>
+          <span class="mock-step"><i>6</i>封面</span>
+          <span class="mock-line"></span>
+          <span class="mock-step"><i>7</i>保存</span>
+          <span class="mock-line"></span>
+          <span class="mock-step"><i>8</i>排版</span>
+        </div>
+        <div class="mock-body">
+          <div class="mock-pane">
+            <h4>原文素材</h4>
+            <div class="mock-text-line w90"></div>
+            <div class="mock-text-line w70"></div>
+            <div class="mock-text-line"></div>
+            <div class="mock-text-line w50"></div>
+            <div class="mock-text-line w90"></div>
+            <div class="mock-text-line w70"></div>
+          </div>
+          <div class="mock-pane">
+            <h4>定稿 · 字数 1083 / 1000-1200 ✓</h4>
+            <div class="mock-title-card">十年职场人，最后悟出来的三件事</div>
+            <div class="mock-text-line w90"></div>
+            <div class="mock-text-line"></div>
+            <div class="mock-text-line w70"></div>
+            <div class="mock-text-line w90"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section id="features">
+    <div class="section-inner">
+      <span class="section-eyebrow">FEATURES</span>
+      <h2 class="section-title">为什么用它</h2>
+      <p class="section-lead">不是一个 ChatGPT 套壳。每一步都为公众号写作场景设计：抓取、风格、字数、排版、复制粘贴到公众号编辑器。</p>
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-icon">⛓</div>
+          <h3>一键抓公众号原文</h3>
+          <p>粘贴链接直接抓取 mp.weixin.qq.com 文章；抓不到时支持直接粘贴正文，不打断思路。</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">✎</div>
+          <h3>14 种文风可选</h3>
+          <p>干货科普、观点洞察、故事叙事、案例复盘、商业分析、研究解读……一篇原文可换多种角度产出。</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">#</div>
+          <h3>字数硬约束 + 自检</h3>
+          <p>设定 <code>1000-1200</code> 就严格在范围内，超出实时提示；AI 写完会自报字数，程序复核 ±10% 容差。</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">▲</div>
+          <h3>14 个标题候选</h3>
+          <p>覆盖直接价值、问题悬念、反常识、清单、痛点共鸣、权威背书等类型，单选选定一键应用。</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">◐</div>
+          <h3>12 套公众号排版</h3>
+          <p>清爽绿、商务灰、暖白叙事、墨色长文、果味橙、海盐蓝…… 一键复制为富文本，直接贴进公众号编辑器。</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">⌂</div>
+          <h3>本地运行不上云</h3>
+          <p>原文、定稿、API Key 全部在你的电脑。API Key 用系统 DPAPI 加密存储，连本地配置文件都看不到明文。</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">$</div>
+          <h3>自由切换模型</h3>
+          <p>OpenAI 兼容接口：GPT、Claude、DeepSeek、Qwen、Kimi、ChatGLM 都行。推荐 huganya.top 中转，新户送 5 刀。</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">◈</div>
+          <h3>AI 配图 + 封面</h3>
+          <p>支持 DALL-E、gpt-image、Stable Diffusion 等图片模型；本地图片也能直接拖入排版。</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">↻</div>
+          <h3>润色与定点改写</h3>
+          <p>支持「只润色这一句」精准修改，也能整篇综合润色或换风格重写。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="workflow" class="steps-section">
+    <div class="section-inner">
+      <span class="section-eyebrow">WORKFLOW</span>
+      <h2 class="section-title">8 步搞定一篇公众号文章</h2>
+      <p class="section-lead">向导式流程，每一步都有 AI 帮你处理。不是一个长 prompt 一次出，每一步都可以回头改、单独重做。</p>
+      <div class="step-grid">
+        <div class="step-card"><div class="step-num">1</div><div><h3>导入原文</h3><p>粘贴公众号 / 网页链接，或直接贴正文。</p></div></div>
+        <div class="step-card"><div class="step-num">2</div><div><h3>选风格</h3><p>从 14 种文风里选，或让 AI 推荐适合原文的 3 种。</p></div></div>
+        <div class="step-card"><div class="step-num">3</div><div><h3>生成标题</h3><p>AI 出 14+ 候选，单选选定，也能手动输入。</p></div></div>
+        <div class="step-card"><div class="step-num">4</div><div><h3>重写正文</h3><p>按已确认的标题、字数、风格执行重写，自动控字数。</p></div></div>
+        <div class="step-card"><div class="step-num">5</div><div><h3>润色定稿</h3><p>全文润色或只改指定句段。</p></div></div>
+        <div class="step-card"><div class="step-num">6</div><div><h3>添加封面</h3><p>本地图片或 AI 生成封面，归档到文章文件夹。</p></div></div>
+        <div class="step-card"><div class="step-num">7</div><div><h3>保存 Markdown</h3><p>独立文件夹，Markdown 正文 + images 一起归档。</p></div></div>
+        <div class="step-card"><div class="step-num">8</div><div><h3>排版复制</h3><p>选主题预览，富文本一键复制到公众号后台。</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tutorial">
+    <div class="section-inner">
+      <span class="section-eyebrow">GUIDE</span>
+      <h2 class="section-title">使用指南</h2>
+      <p class="section-lead">第一次打开程序后建议按下面顺序走一遍。每步耗时 5-30 秒不等，取决于模型速度。</p>
+      <div class="tutorial-list">
+        <div class="tutorial-item">
+          <h3>第 1 步：配置模型接口</h3>
+          <p>点击右上角「⚙ 配置」打开弹窗。如果还没有自己的 API Key：</p>
+          <ul>
+            <li>点击「打开」进入 <code>huganya.top</code> 注册（新户送 5 美元额度）</li>
+            <li>在中转站后台创建一个 API Key</li>
+            <li>回到程序，点「填入接口」自动填写 <code>https://huganya.top/v1</code></li>
+            <li>把 API Key 粘进「密钥」字段</li>
+            <li>点「获取模型」拉取可用模型列表</li>
+            <li>「模型」选 GPT-4 / Claude / DeepSeek 等任一文字模型</li>
+            <li>「图片模型」选 dall-e / gpt-image / stable-diffusion 等图像模型（可选）</li>
+            <li>点「保存配置」（密钥会用系统 DPAPI 加密存到本地）</li>
+          </ul>
+        </div>
+
+        <div class="tutorial-item">
+          <h3>第 2 步：导入原文</h3>
+          <p>在「① 导入」步骤里有两种方式：</p>
+          <ul>
+            <li><strong>抓链接</strong>：把公众号文章链接粘到「文章链接」框 → 点「抓取」。注意必须是具体文章页，公众号主页和专辑链接不能抓</li>
+            <li><strong>粘正文</strong>：直接把正文文字粘到下面的「正文或要点」编辑器</li>
+          </ul>
+          <p>抓取失败也可以直接粘正文。点底部「分析素材」让 AI 总结原文结构和要点（写入右侧记录抽屉），进入下一步。</p>
+        </div>
+
+        <div class="tutorial-item">
+          <h3>第 3 步：设定读者、字数、风格</h3>
+          <p>「② 风格」步骤里设定四项：</p>
+          <ul>
+            <li><strong>目标读者</strong>：例如「公众号普通读者」「职场新人」「中老年女性」</li>
+            <li><strong>期望字数</strong>：例如 <code>1000-1200</code> 或单个数字 <code>1500</code>（自动 ±10% 容差）</li>
+            <li><strong>文章风格</strong>：从 14 种选一个，不确定就点「推荐风格」让 AI 看完原文再建议</li>
+            <li><strong>润色方向</strong>：第 5 步润色时用的偏好</li>
+          </ul>
+          <p>设定后点「生成标题候选」进入下一步。</p>
+        </div>
+
+        <div class="tutorial-item">
+          <h3>第 4 步：选标题</h3>
+          <p>AI 会生成至少 14 个候选标题，按类型分布（直接价值 / 问题悬念 / 反常识 / 数字清单 / 痛点共鸣 / 权威背书 等）。单击选中一条会自动填入「定稿标题」，也可以手动改。点「开始重写正文」。</p>
+        </div>
+
+        <div class="tutorial-item">
+          <h3>第 5 步：重写正文</h3>
+          <p>AI 严格按你设定的字数、风格、标题改写正文。生成完成后右上角会显示「实际字数」chip：</p>
+          <ul>
+            <li>绿色 = 在目标范围内</li>
+            <li>橙色 = 超出范围，可点「重新生成」让 AI 再写一遍</li>
+          </ul>
+          <p>编辑器里可以直接改稿。右栏是插图工具，可插入本地图片或 AI 生成插图（需要在配置里选了图片模型）。</p>
+        </div>
+
+        <div class="tutorial-item">
+          <h3>第 6 步：润色定稿</h3>
+          <p>「⑤ 润色」步骤里两种模式：</p>
+          <ul>
+            <li><strong>全文润色</strong>：左边句段框留空，点「执行润色」对整篇按润色方向调整</li>
+            <li><strong>定点改写</strong>：把要改的句子粘进左边框，只改那一句，其他保持不变</li>
+          </ul>
+          <p>右边的「定稿编辑器」会同步显示，也能直接手动改。</p>
+        </div>
+
+        <div class="tutorial-item">
+          <h3>第 7 步：封面与保存</h3>
+          <p>「⑥ 封面」可以选本地图片或 AI 生成；「⑦ 保存」选择保存位置（默认 <code>文档/公众号改写文稿</code>），点「保存文稿」会自动建一个文件夹，里面是 Markdown 正文 + images 图片。</p>
+        </div>
+
+        <div class="tutorial-item">
+          <h3>第 8 步：排版复制到公众号</h3>
+          <p>「⑧ 排版」里选一个主题（12 套）+ 一个版式（5 种），右侧实时预览。点「复制排版内容」会把富文本复制到剪贴板，直接到公众号编辑器 Ctrl+V 粘贴即可，标题、段落、加粗、清单全部自动排好。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="changelog" class="changelog-section">
+    <div class="section-inner">
+      <span class="section-eyebrow">CHANGELOG</span>
+      <h2 class="section-title">更新日志</h2>
+      <p class="section-lead">程序内点击「帮助 → 检查更新」可自动检测新版本。</p>
+      <div class="changelog-card">
+        <div class="changelog-head">
+          <span class="version">v1.0.18</span>
+          <span class="date">2026-05-28</span>
+        </div>
+        <ul>
+          <li>重新设计 UI，改为向导式 8 步流程，顶部进度条 + 双栏工作区 + 底部操作栏</li>
+          <li>字数硬约束 + 写完自检：prompt 强制范围，AI 自报字数，程序按 ±10% 容差复核，超出自动提醒</li>
+          <li>新增中文右键菜单：剪切 / 复制 / 粘贴 / 全选 / 粘贴为纯文本 / 复制为 Markdown / 插入图片占位</li>
+          <li>图片生成模型从「重写步骤」移到「配置弹窗」，并增加生图模型识别 —— 选了 Claude / GPT 这类聊天模型会提醒</li>
+          <li>过程记录抽屉吸附右侧，主内容不被挤压（Electron 窗口自动加宽腾出空间）</li>
+          <li>修复：重写完成不自动跳转到对应步骤；推荐中转站地址显示不全</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-section">
+    <div class="cta-card">
+      <h2>开始用起来</h2>
+      <p>免费、本地、不限次数。从下载到产出一篇 1000 字稿件，10 分钟以内。</p>
+      <a class="download-btn" href="/wechat-rewriter/WeChatRewriter-Setup-1.0.18.exe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        下载 v1.0.18（Windows）
+      </a>
+    </div>
+  </section>
+
+  <footer>
+    <p>公众号改写工作台 · 本地桌面工具</p>
+    <p>反馈 / 交流 QQ 群：<span class="qq">1107474951</span></p>
+    <p>系统要求：Windows 10 / 11 · 64 位</p>
+  </footer>
+
+</body>
+</html>
