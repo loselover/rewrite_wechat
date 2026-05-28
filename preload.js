@@ -28,5 +28,8 @@ contextBridge.exposeInMainWorld("wechatApp", {
   },
   onContextMenuAction: (callback) => {
     ipcRenderer.on("context:action", (_event, payload) => callback(payload || {}));
+  },
+  onChatStream: (callback) => {
+    ipcRenderer.on("ai:chat-chunk", (_event, data) => callback(data || {}));
   }
 });

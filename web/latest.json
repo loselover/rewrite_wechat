@@ -1,0 +1,6 @@
+{
+  "version": "1.0.23",
+  "downloadUrl": "https://github.com/loselover/rewrite_wechat/releases/latest/download/WeChatRewriter-Setup-1.0.23.exe",
+  "notes": "回退 1.0.22 的 busy overlay 改动，恢复原全屏遮罩。代码等同 1.0.21。",
+  "publishedAt": "2026-05-28"
+}

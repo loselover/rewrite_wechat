@@ -267,7 +267,7 @@ async function fetchUpdateManifest(manifestUrl) {
     const response = await fetch(manifestUrl, {
       headers: {
         Accept: "application/json,text/plain;q=0.9,*/*;q=0.8",
-        "User-Agent": `${APP_TITLE}/${app.getVersion()}`
+        "User-Agent": `WeChatRewriter/${app.getVersion()}`
       }
     });
     const text = await response.text();
@@ -799,7 +799,7 @@ async function copyArticleAssets(assets, coverAsset, imagesDir) {
   return copied;
 }
 
-async function callChatCompletion(options) {
+async function callChatCompletion(options, onChunk) {
   const endpoint = chatEndpoint(options.baseUrl);
   const { baseUrl, endpointUrl } = endpoint;
   const model = String(options.model || "").trim();
@@ -809,45 +809,144 @@ async function callChatCompletion(options) {
     throw new Error("请先填写模型名称。");
   }
 
-  const { response, text, attempts } = await fetchTextWithRetry(endpointUrl, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {})
-    },
-    body: JSON.stringify(
-      endpoint.kind === "responses"
-        ? {
-            model,
-            instructions: SYSTEM_PROMPT,
-            input: String(options.prompt || ""),
-            temperature: Number.isFinite(options.temperature) ? options.temperature : 0.65
-          }
-        : {
-            model,
-            messages: [
-              { role: "system", content: SYSTEM_PROMPT },
-              { role: "user", content: String(options.prompt || "") }
-            ],
-            temperature: Number.isFinite(options.temperature) ? options.temperature : 0.65
-          }
-    )
-  });
-  if (!response.ok) {
-    throw new Error(apiErrorMessage("模型接口", response.status, text, { baseUrl, endpointUrl, model, attempts }));
+  const maxTokens = Number.isFinite(options.maxTokens) && options.maxTokens > 0
+    ? Math.min(8000, Math.floor(options.maxTokens))
+    : 3000;
+
+  const requestBody = endpoint.kind === "responses"
+    ? {
+        model,
+        instructions: SYSTEM_PROMPT,
+        input: String(options.prompt || ""),
+        temperature: Number.isFinite(options.temperature) ? options.temperature : 0.65,
+        max_output_tokens: maxTokens,
+        stream: true
+      }
+    : {
+        model,
+        messages: [
+          { role: "system", content: SYSTEM_PROMPT },
+          { role: "user", content: String(options.prompt || "") }
+        ],
+        temperature: Number.isFinite(options.temperature) ? options.temperature : 0.65,
+        max_tokens: maxTokens,
+        stream: true
+      };
+
+  let response;
+  try {
+    response = await fetch(endpointUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "text/event-stream",
+        ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {})
+      },
+      body: JSON.stringify(requestBody)
+    });
+  } catch (error) {
+    throw new Error(`连接模型接口失败：${error.message || String(error)}\n请检查接口地址、网络连接，或稍后再试。`);
   }
 
-  let data;
+  if (!response.ok) {
+    const text = await response.text().catch(() => "");
+    throw new Error(apiErrorMessage("模型接口", response.status, text, { baseUrl, endpointUrl, model, attempts: 1 }));
+  }
+
+  // 服务端可能忽略 stream:true 直接返回 JSON。先按 content-type 判断分支处理。
+  const contentType = (response.headers.get("content-type") || "").toLowerCase();
+  if (!contentType.includes("event-stream")) {
+    const text = await response.text();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error(`模型接口返回内容不是有效数据：${compactServiceMessage(text) || text.slice(0, 500)}`);
+    }
+    const content = extractModelText(data);
+    if (!content) {
+      throw new Error(`模型接口返回格式不符合当前程序：${compactServiceMessage(text) || text.slice(0, 500)}`);
+    }
+    if (onChunk) {
+      try { onChunk(content); } catch { /* ignore */ }
+    }
+    return content;
+  }
+
+  return readChatStream(response, { baseUrl, endpointUrl, model }, onChunk);
+}
+
+async function readChatStream(response, ctx, onChunk) {
+  const decoder = new TextDecoder("utf-8");
+  let buffer = "";
+  let collected = "";
+  const reader = response.body.getReader();
+
   try {
-    data = JSON.parse(text);
-  } catch {
-    throw new Error(`模型接口返回内容不是有效数据：${compactServiceMessage(text) || text.slice(0, 500)}`);
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      let separatorIndex;
+      while ((separatorIndex = buffer.indexOf("\n")) !== -1) {
+        const rawLine = buffer.slice(0, separatorIndex).replace(/\r$/, "");
+        buffer = buffer.slice(separatorIndex + 1);
+        if (!rawLine.startsWith("data:")) {
+          continue;
+        }
+        const payload = rawLine.slice(5).trim();
+        if (!payload || payload === "[DONE]") {
+          continue;
+        }
+        let json;
+        try {
+          json = JSON.parse(payload);
+        } catch {
+          continue;
+        }
+        const piece = extractStreamPiece(json);
+        if (piece) {
+          collected += piece;
+          if (onChunk) {
+            try { onChunk(piece); } catch { /* ignore */ }
+          }
+        }
+      }
+    }
+  } finally {
+    try { await reader.cancel(); } catch { /* ignore */ }
   }
-  const content = extractModelText(data);
-  if (!content) {
-    throw new Error(`模型接口返回格式不符合当前程序：${compactServiceMessage(text) || text.slice(0, 500)}`);
+
+  const text = collected.trim();
+  if (!text) {
+    throw new Error(`模型接口未返回任何文本。${ctx.model ? `当前模型：${ctx.model}` : ""}`);
   }
-  return content;
+  return text;
+}
+
+function extractStreamPiece(json) {
+  // chat/completions 流式
+  const chatDelta = json?.choices?.[0]?.delta?.content;
+  if (typeof chatDelta === "string") {
+    return chatDelta;
+  }
+  // chat/completions 非流式回退
+  const chatMessage = json?.choices?.[0]?.message?.content;
+  if (typeof chatMessage === "string") {
+    return chatMessage;
+  }
+  // responses API 流式：output_text.delta / response.output_text.delta
+  if (typeof json?.delta === "string") {
+    return json.delta;
+  }
+  if (typeof json?.output_text === "string") {
+    return json.output_text;
+  }
+  if (typeof json?.text === "string" && json.type && /delta|chunk/i.test(json.type)) {
+    return json.text;
+  }
+  return "";
 }
 
 async function fetchModelList(options) {
@@ -1066,7 +1165,15 @@ ipcMain.handle("article:fetch", async (_event, url) => {
   return extractArticle(html, target);
 });
 
-ipcMain.handle("ai:chat", async (_event, options) => callChatCompletion(options));
+ipcMain.handle("ai:chat", async (event, options) => {
+  const requestId = String(options?.requestId || "");
+  const sender = event.sender;
+  return callChatCompletion(options, (piece) => {
+    if (requestId && sender && !sender.isDestroyed()) {
+      sender.send("ai:chat-chunk", { requestId, piece });
+    }
+  });
+});
 
 ipcMain.handle("file:saveMarkdown", async (_event, payload) => {
   const title = sanitizeFilename(payload?.title || inferTitle(payload?.content));

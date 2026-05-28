@@ -205,6 +205,10 @@ let coverAsset = null;
 let lastTargetWordRange = null;
 let lastDraftWordCount = 0;
 let lastPolishWordCount = 0;
+let currentStreamRequestId = null;
+let currentStreamTarget = null;
+let currentStreamBuffer = "";
+let currentStreamOnPiece = null;
 
 function fillSelect(select, values) {
   select.innerHTML = values.map((value) => `<option value="${value}">${value}</option>`).join("");
@@ -902,12 +906,32 @@ async function runTask(label, task) {
   }
 }
 
-async function chat(prompt, temperature) {
-  return window.wechatApp.chat({
-    ...config(),
-    prompt,
-    temperature: temperature ?? config().temperature
-  });
+async function chat(prompt, temperature, options = {}) {
+  const requestId = `chat-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
+  const target = options.streamTarget || null;
+  const onPiece = options.onPiece || null;
+
+  currentStreamRequestId = requestId;
+  currentStreamTarget = target;
+  currentStreamBuffer = "";
+  currentStreamOnPiece = onPiece;
+  if (target) {
+    target.value = "";
+  }
+
+  try {
+    return await window.wechatApp.chat({
+      ...config(),
+      prompt,
+      temperature: temperature ?? config().temperature,
+      requestId,
+      maxTokens: options.maxTokens
+    });
+  } finally {
+    currentStreamRequestId = null;
+    currentStreamTarget = null;
+    currentStreamOnPiece = null;
+  }
 }
 
 function setNotes(text) {
@@ -1166,7 +1190,10 @@ ${buildSelfCheckClause()}
 ${source.slice(0, 22000)}
 `.trim();
 
-  const result = await runTask("重写正文", () => chat(prompt, 0.65));
+  const result = await runTask("重写正文", () => chat(prompt, 0.65, {
+    streamTarget: els.draft,
+    onPiece: () => updateDraftCount()
+  }));
   const { cleaned } = reviewWordCount(result, range, "重写");
   els.draft.value = cleaned;
   updateDraftCount();
@@ -1218,7 +1245,10 @@ ${buildSelfCheckClause()}
 ${draft.slice(0, 22000)}
 `.trim();
 
-  const result = await runTask("润色定稿", () => chat(prompt, 0.5));
+  const result = await runTask("润色定稿", () => chat(prompt, 0.5, {
+    streamTarget: els.polishPreview,
+    onPiece: () => updatePolishCount()
+  }));
   const { cleaned } = reviewWordCount(result, range, "润色");
   els.draft.value = cleaned;
   if (els.polishPreview) {
@@ -1564,6 +1594,21 @@ function installHandlers() {
         if (!target) return;
         insertAtCursor(target, "![图片说明](images/placeholder.png)");
         toast("已插入图片占位，请把 placeholder 改为图片文件名。");
+      }
+    });
+  }
+
+  // AI 流式输出：实时显示到目标编辑器
+  if (window.wechatApp.onChatStream) {
+    window.wechatApp.onChatStream((data) => {
+      if (!data || !currentStreamRequestId || data.requestId !== currentStreamRequestId) return;
+      currentStreamBuffer += data.piece || "";
+      if (currentStreamTarget) {
+        currentStreamTarget.value = currentStreamBuffer;
+        currentStreamTarget.scrollTop = currentStreamTarget.scrollHeight;
+      }
+      if (typeof currentStreamOnPiece === "function") {
+        try { currentStreamOnPiece(data.piece); } catch { /* ignore */ }
       }
     });
   }

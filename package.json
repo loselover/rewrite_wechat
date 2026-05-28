@@ -1,6 +1,6 @@
 {
   "name": "wechat-rewriter-elton",
-  "version": "1.0.18",
+  "version": "1.0.23",
   "description": "微信公众号改写 Electron 桌面程序",
   "author": "lover",
   "main": "main.js",
